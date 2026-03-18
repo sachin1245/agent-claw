@@ -213,9 +213,13 @@ async function agentLoop(
         outputTokens: response.usage.outputTokens,
       });
 
-      // Add assistant response to context
-      if (response.text) {
-        context.addAssistantMessage(response.text);
+      // Add assistant response to context (always, even if text is empty,
+      // so tool calls are preserved in conversation history)
+      if (response.text || response.toolCalls.length > 0) {
+        context.addAssistantMessage(
+          response.text || "",
+          response.toolCalls.length > 0 ? response.toolCalls : undefined
+        );
       }
 
       // Handle stop reasons
@@ -242,7 +246,7 @@ async function agentLoop(
             resultPreview: result.slice(0, 200),
           });
 
-          context.addToolResult(tc.id, result);
+          context.addToolResult(tc.id, tc.name, result);
         }
         // Continue loop to let LLM respond with the tool results
         continue;
@@ -333,10 +337,12 @@ async function handleCommand(
 
     case "/status": {
       const p = registry.getActive();
+      const mcpInfo = getMcpStatus();
       console.log(`\n📊 Status:`);
       console.log(`   Provider: ${p.name} (${p.model})`);
       console.log(`   Messages: ${context.getMessageCount()}`);
       console.log(`   Available: ${registry.listAvailable().join(", ")}`);
+      console.log(`   MCP:\n${mcpInfo}`);
       console.log(`   Session: ${getSessionId()}\n`);
       return false;
     }

@@ -116,7 +116,24 @@ export class AnthropicProvider implements LLMProvider {
       if (msg.role === "user") {
         result.push({ role: "user", content: msg.content });
       } else if (msg.role === "assistant") {
-        result.push({ role: "assistant", content: msg.content });
+        const content: Anthropic.ContentBlockParam[] = [];
+        if (msg.content) {
+          content.push({ type: "text", text: msg.content });
+        }
+        if (msg.toolCalls) {
+          for (const tc of msg.toolCalls) {
+            content.push({
+              type: "tool_use",
+              id: tc.id,
+              name: tc.name,
+              input: tc.input,
+            });
+          }
+        }
+        result.push({
+          role: "assistant",
+          content: content.length > 0 ? content : msg.content,
+        });
       } else if (msg.role === "tool_result") {
         result.push({
           role: "user",

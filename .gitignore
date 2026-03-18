@@ -38,3 +38,9 @@ Thumbs.db
 # Claude Code working files
 claude-code-inventory.md
 docs/superpowers/
+
+# Specs (local planning documents)
+specs/
+
+# Progress tracker (local)
+PROGRESS.md

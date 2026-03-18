@@ -1,4 +1,4 @@
-import { ChatMessage } from "./types.js";
+import { ChatMessage, ToolCall } from "./types.js";
 
 export class ConversationContext {
   private messages: ChatMessage[] = [];
@@ -7,12 +7,12 @@ export class ConversationContext {
     this.messages.push({ role: "user", content });
   }
 
-  addAssistantMessage(content: string): void {
-    this.messages.push({ role: "assistant", content });
+  addAssistantMessage(content: string, toolCalls?: ToolCall[]): void {
+    this.messages.push({ role: "assistant", content, toolCalls });
   }
 
-  addToolResult(id: string, result: string): void {
-    this.messages.push({ role: "tool_result", content: result, toolUseId: id });
+  addToolResult(id: string, name: string, result: string): void {
+    this.messages.push({ role: "tool_result", content: result, toolUseId: id, toolName: name });
   }
 
   getMessages(): ChatMessage[] {

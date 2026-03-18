@@ -1,3 +1,7 @@
+import { fileURLToPath } from "url";
+import { dirname, resolve } from "path";
+process.chdir(resolve(dirname(fileURLToPath(import.meta.url)), "../.."));
+
 import "dotenv/config";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";

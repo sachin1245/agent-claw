@@ -1,8 +1,11 @@
 export interface ChatMessage {
   role: "system" | "user" | "assistant" | "tool_result";
   content: string;
-  // For tool results:
+  // For tool results: the tool call ID and tool name
   toolUseId?: string;
+  toolName?: string;
+  // For assistant messages: tool calls the model made
+  toolCalls?: ToolCall[];
 }
 
 export interface ToolCall {

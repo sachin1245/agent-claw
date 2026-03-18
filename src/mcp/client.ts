@@ -2,8 +2,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import * as fs from "fs/promises";
 import * as path from "path";
+import { fileURLToPath } from "url";
 import { logInfo, logError } from "../logger.js";
 import type { ToolDefinition } from "../types.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, "../..");
 
 interface McpServerConfig {
   command: string;
@@ -22,7 +26,7 @@ interface ConnectedServer {
 const connections: Map<string, ConnectedServer> = new Map();
 
 export async function initializeMcpServers(): Promise<void> {
-  const configPath = path.join(process.cwd(), "mcp-config.json");
+  const configPath = path.join(PROJECT_ROOT, "mcp-config.json");
 
   let config: { mcpServers: Record<string, McpServerConfig> };
   try {

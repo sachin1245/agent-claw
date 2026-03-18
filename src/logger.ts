@@ -1,10 +1,12 @@
 import { writeFileSync, appendFileSync, mkdirSync, existsSync } from "fs";
-import { join } from "path";
+import { join, dirname, resolve } from "path";
+import { fileURLToPath } from "url";
 import crypto from "crypto";
 import { LogEntry } from "./types.js";
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
 const sessionId = crypto.randomUUID();
-const logsDir = join(process.cwd(), "logs");
+const logsDir = resolve(__dirname, "..", "logs");
 
 if (!existsSync(logsDir)) {
   mkdirSync(logsDir, { recursive: true });

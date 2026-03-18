@@ -194,7 +194,18 @@ export class FireworksProvider implements LLMProvider {
       if (msg.role === "user") {
         result.push({ role: "user", content: msg.content });
       } else if (msg.role === "assistant") {
-        result.push({ role: "assistant", content: msg.content });
+        const assistantMsg: OpenAI.ChatCompletionAssistantMessageParam = {
+          role: "assistant",
+          content: msg.content || null,
+        };
+        if (msg.toolCalls && msg.toolCalls.length > 0) {
+          assistantMsg.tool_calls = msg.toolCalls.map((tc) => ({
+            id: tc.id,
+            type: "function" as const,
+            function: { name: tc.name, arguments: JSON.stringify(tc.input) },
+          }));
+        }
+        result.push(assistantMsg);
       } else if (msg.role === "tool_result") {
         result.push({
           role: "tool",

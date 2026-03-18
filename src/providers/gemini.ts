@@ -55,11 +55,15 @@ export class GeminiProvider implements LLMProvider {
     let finishReason: string | undefined;
 
     for await (const chunk of response) {
-      // Accumulate text
-      const text = chunk.text;
-      if (text) {
-        process.stdout.write(text);
-        fullText += text;
+      // Extract text from parts directly — chunk.text returns a warning
+      // string when the chunk contains functionCall parts instead of text
+      const parts = chunk.candidates?.[0]?.content?.parts ?? [];
+      for (const part of parts) {
+        if ((part as any).text) {
+          const text = (part as any).text as string;
+          process.stdout.write(text);
+          fullText += text;
+        }
       }
 
       // Check for function calls in this chunk
@@ -112,7 +116,11 @@ export class GeminiProvider implements LLMProvider {
       config: config as any,
     });
 
-    const text = response.text ?? null;
+    // Extract text from parts directly — response.text returns a warning
+    // string when the response contains functionCall parts
+    const parts = response.candidates?.[0]?.content?.parts ?? [];
+    const textParts = parts.filter((p: any) => p.text).map((p: any) => p.text as string);
+    const text = textParts.length > 0 ? textParts.join("") : null;
     const toolCalls: ToolCall[] = [];
 
     if (response.functionCalls) {
@@ -153,22 +161,37 @@ export class GeminiProvider implements LLMProvider {
           parts: [{ text: msg.content }],
         });
       } else if (msg.role === "assistant") {
-        geminiMessages.push({
-          role: "model",
-          parts: [{ text: msg.content }],
-        });
+        const parts: unknown[] = [];
+        // Add text part if present
+        if (msg.content) {
+          parts.push({ text: msg.content });
+        }
+        // Add function call parts if the model made tool calls
+        if (msg.toolCalls) {
+          for (const tc of msg.toolCalls) {
+            parts.push({
+              functionCall: { name: tc.name, args: tc.input },
+            });
+          }
+        }
+        if (parts.length > 0) {
+          geminiMessages.push({ role: "model", parts });
+        }
       } else if (msg.role === "tool_result") {
-        geminiMessages.push({
-          role: "user",
-          parts: [
-            {
-              functionResponse: {
-                name: msg.toolUseId ?? "unknown",
-                response: { result: msg.content },
-              },
-            },
-          ],
-        });
+        // Batch consecutive tool_results into a single user turn
+        const last = geminiMessages[geminiMessages.length - 1] as any;
+        const frPart = {
+          functionResponse: {
+            name: msg.toolName ?? msg.toolUseId ?? "unknown",
+            response: { result: msg.content },
+          },
+        };
+        if (last?.role === "user" && last.parts?.[0]?.functionResponse) {
+          // Append to existing functionResponse turn
+          last.parts.push(frPart);
+        } else {
+          geminiMessages.push({ role: "user", parts: [frPart] });
+        }
       }
     }
 

@@ -2,8 +2,7 @@
   "mcpServers": {
     "filesystem": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp/mcp-test"],
-      "disabled": true
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp/mcp-test", "/Users/apple/ai-agent"]
     }
   }
 }

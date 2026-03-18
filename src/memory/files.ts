@@ -1,9 +1,12 @@
 import * as fs from "fs/promises";
 import { existsSync, mkdirSync } from "fs";
 import * as path from "path";
+import { fileURLToPath } from "url";
 
-const MEMORY_DIR = path.join(process.cwd(), "memory");
-const DATA_DIR = path.join(process.cwd(), "data");
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, "../..");
+const MEMORY_DIR = path.join(PROJECT_ROOT, "memory");
+const DATA_DIR = path.join(PROJECT_ROOT, "data");
 
 // Ensure directories exist on import
 if (!existsSync(MEMORY_DIR)) mkdirSync(MEMORY_DIR, { recursive: true });
