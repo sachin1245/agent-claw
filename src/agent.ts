@@ -3,7 +3,9 @@ import * as readline from "readline";
 import { ProviderRegistry } from "./providers/index.js";
 import { ConversationContext } from "./context.js";
 import { logInfo, logError, getSessionId } from "./logger.js";
-import { getToolDefinitions, executeTool } from "./tools/index.js";
+import { getToolDefinitions } from "./tools/index.js";
+import { initializeMcpServers, getMcpStatus, disconnectAllMcpServers, getMcpToolDefinitions } from "./mcp/client.js";
+import { getAllToolDefinitions, executeAnyTool } from "./mcp/bridge.js";
 import {
   buildMemoryContext,
   ensureIdentityFiles,
@@ -41,6 +43,11 @@ Guidelines for tool use:
 - Chain multiple tools when needed (e.g., search then read)
 - If a tool fails, explain the error and try an alternative approach
 - Always tell the user what you're doing when using tools
+
+Guidelines for MCP tools:
+- MCP tools from external servers are prefixed with the server name (e.g., filesystem__read_file)
+- Use MCP tools when they provide capabilities not available in built-in tools
+- MCP tools work the same as built-in tools — just call them by their full name
 ${memoryContext}
 Session started: ${new Date().toISOString()}
 Working directory: ${process.cwd()}`;
@@ -87,6 +94,10 @@ async function main() {
     logError("memory_index_error", { error: err.message });
   }
 
+  // Initialize MCP servers
+  console.log("Connecting to MCP servers...");
+  await initializeMcpServers();
+
   // Build system prompt with memory context
   const systemPrompt = await buildSystemPrompt();
 
@@ -104,21 +115,26 @@ async function main() {
   );
 
   // Print startup message
-  const toolNames = getToolDefinitions().map(t => t.name).join(", ");
+  const builtInTools = getToolDefinitions().map(t => t.name);
+  const mcpTools = getMcpToolDefinitions();
   const stats = await getMemoryStats(indexedChunks);
+  const mcpStatusLine = getMcpStatus();
 
   console.log(
     `\n🤖 Agent ready. Provider: ${provider.name} (${provider.model})`
   );
   console.log(`   Available: ${registry.listAvailable().join(", ")}`);
-  console.log(`   Tools: ${toolNames}`);
+  console.log(`   Built-in tools: ${builtInTools.join(", ")}`);
+  if (mcpTools.length > 0) {
+    console.log(`   MCP servers:\n${mcpStatusLine}`);
+  }
   console.log(
     `   Memory: MEMORY.md (${stats.memoryMdSize} chars) | Today's log (${stats.todayLogEntries} entries) | ${stats.indexedChunks} indexed chunks`
   );
   if (stats.obsidianConnected) {
     console.log(`   Obsidian: connected (${stats.obsidianPath})`);
   }
-  console.log(`   Commands: /switch | /model | /clear | /status | /memory | /exit\n`);
+  console.log(`   Commands: /switch | /model | /clear | /status | /memory | /mcp | /exit\n`);
 
   // Set up readline
   const rl = readline.createInterface({
@@ -185,7 +201,7 @@ async function agentLoop(
       const response = await provider.chat(
         context.getMessages(),
         systemPrompt,
-        getToolDefinitions(),
+        getAllToolDefinitions(),
         { maxTokens: 4096, stream: true }
       );
 
@@ -217,7 +233,7 @@ async function agentLoop(
 
           console.log(`\n[Tool: ${tc.name}]`);
 
-          const { result, isError } = await executeTool(tc.name, tc.input);
+          const { result, isError } = await executeAnyTool(tc.name, tc.input);
 
           logInfo("tool_result", {
             tool: tc.name,
@@ -342,6 +358,12 @@ async function handleCommand(
       return false;
     }
 
+    case "/mcp": {
+      const status = getMcpStatus();
+      console.log(`\n🔌 MCP Servers:\n${status}\n`);
+      return false;
+    }
+
     default:
       console.log(`Unknown command: ${command}\n`);
       return false;
@@ -360,6 +382,7 @@ async function shutdown(
     totalMessages: context.getMessageCount(),
     provider: registry.getActiveProviderName(),
   });
+  await disconnectAllMcpServers();
   console.log("\n👋 Goodbye!\n");
 }
 
