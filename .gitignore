@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment (contains API keys)
+.env
+.env.local
+.env.*.local
+
+# Memory (personal, per-machine — sensitive)
+memory/*
+!memory/.gitkeep
+
+# Data (local SQLite databases)
+data/*
+!data/.gitkeep
+
+# Logs (session logs — per-machine)
+logs/*
+!logs/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# TypeScript
+*.tsbuildinfo
