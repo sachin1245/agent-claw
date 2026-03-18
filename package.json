@@ -6,7 +6,8 @@
     "start": "tsx src/agent.ts",
     "dev": "tsx watch src/agent.ts",
     "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "mcp-server": "tsx src/mcp/server.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
