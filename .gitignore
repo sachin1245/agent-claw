@@ -34,3 +34,7 @@ Thumbs.db
 
 # TypeScript
 *.tsbuildinfo
+
+# Claude Code working files
+claude-code-inventory.md
+docs/superpowers/
